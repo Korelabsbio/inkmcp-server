@@ -43,29 +43,46 @@ Claude Desktop ──MCP (stdio)──► inkmcp-server (this repository, Python
 ## Install
 
 Requirements: Windows with the InkMCP build of Inkscape (see the fork's
-`INKMCP.md`), [uv](https://docs.astral.sh/uv/), Claude Desktop.
+`INKMCP.md`), [uv](https://docs.astral.sh/uv/) (only to create the environment),
+Claude Desktop.
 
 ```
 git clone https://github.com/Korelabsbio/inkmcp-server.git C:\dev\inkmcp-server
+cd C:\dev\inkmcp-server
+uv sync
 ```
 
-Register the server in Claude Desktop (`claude_desktop_config.json`; on recent
-Windows versions the file is under `%LOCALAPPDATA%\Claude-Data\claude_<id>\`, not
-`%APPDATA%\Claude\`):
+`uv sync` creates `.venv` with the dependencies. Run it again after every
+`git pull` that changes `pyproject.toml` or `uv.lock`.
+
+Register the server in Claude Desktop (`claude_desktop_config.json`; with the
+Microsoft Store version the file is under
+`%LOCALAPPDATA%\Claude-Data\claude_<id>\`, not `%APPDATA%\Claude\`). Point it
+at the Python of the environment, not at uv:
 
 ```json
 "mcpServers": {
   "inkmcp": {
-    "command": "C:\\Users\\<you>\\.local\\bin\\uv.exe",
-    "args": ["--directory", "C:\\dev\\inkmcp-server", "run", "inkmcp-server"],
+    "command": "C:\\dev\\inkmcp-server\\.venv\\Scripts\\python.exe",
+    "args": ["-m", "inkmcp_server.server"],
     "env": { "INKMCP_PORT": "8765" }
   }
 }
 ```
 
-Restart Claude Desktop completely (Quit from the notification area) after any
-change to the configuration or to the server code. The server terminates a
-previous orphan instance of itself at start-up.
+With Claude Desktop 19.39161 (December 2026), launching the server through
+`uv run` fails with "file not found" (`os error 2`), while the same command
+works from a terminal; starting the environment's Python directly works.
+
+After changing the configuration, close Claude Desktop **completely**: Quit
+from the notification area is not always enough, because a background process
+can keep the old configuration in memory. If the change has no effect:
+
+```powershell
+Get-Process | Where-Object { $_.Path -like "*WindowsApps\Claude_*" -or $_.ProcessName -like "claude*" } | Stop-Process -Force
+```
+
+then start Claude Desktop again.
 
 ## Use
 
@@ -106,6 +123,11 @@ python test_bridge.py [port]
   current document.
 * Security: the bridge has no authentication. While it is enabled, any local
   process can control Inkscape. Enable it only when you use it.
+* Logs: Claude Desktop writes the server's stderr to
+  `%LOCALAPPDATA%\Claude\logs\mcp-server-inkmcp.log`; the server itself logs
+  every start, orphan clean-up and exit to `%LOCALAPPDATA%\inkmcp\server.log`.
+* Orphans: an instance whose Claude Desktop has exited is terminated by the next
+  start; instances started in parallel by the same Claude Desktop are left alone.
 * Tested on Windows 11 only.
 
 ## License

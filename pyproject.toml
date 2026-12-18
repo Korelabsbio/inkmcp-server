@@ -1,6 +1,6 @@
 [project]
 name = "inkmcp-server"
-version = "0.5.0"
+version = "0.5.1"
 description = "MCP server that lets Claude draw in Inkscape through the InkMCP bridge (fork of Inkscape 1.4.4)"
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.12"

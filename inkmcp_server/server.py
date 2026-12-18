@@ -760,8 +760,13 @@ def main() -> None:
     print(singleton.claim(), file=sys.stderr)
     try:
         mcp.run()
+        singleton.log("exit: MCP client closed the connection")
     except BridgeError as e:  # pragma: no cover
+        singleton.log(f"exit: {e}")
         raise SystemExit(str(e))
+    except BaseException as e:
+        singleton.log(f"exit: {type(e).__name__}: {e}")
+        raise
 
 
 if __name__ == "__main__":
